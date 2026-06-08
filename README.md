@@ -24,7 +24,7 @@
 ### 第一步：安装依赖（只需一次）
 
 ```bash
-cd campus-trade-merged
+cd CampusTrade
 pip install -r requirements.txt
 ```
 
