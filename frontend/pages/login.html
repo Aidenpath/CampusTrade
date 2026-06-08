@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 — 校园二手交易平台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: 'Noto Sans SC', sans-serif;
+      background: #faf8f5;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .page-wrap {
+      display: flex; width: 860px; min-height: 520px;
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 12px 48px rgba(0,0,0,.12);
+    }
+    .left-panel {
+      flex: 1;
+      background: linear-gradient(145deg, #e05c2a 0%, #f5823b 60%, #ffd06b 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px; color: #fff;
+    }
+    .left-panel .big-icon { font-size: 4rem; margin-bottom: 16px; }
+    .left-panel h1 { font-family: 'Noto Serif SC', serif; font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; letter-spacing: 1px; }
+    .left-panel p  { font-size: .95rem; opacity: .9; text-align: center; line-height: 1.7; }
+    .right-panel {
+      width: 380px; background: #fff;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 48px 40px;
+    }
+    .right-panel h2 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
+    .right-panel .sub { font-size: .88rem; color: #888; margin-bottom: 32px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: .82rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+    .form-group input {
+      width: 100%; padding: 11px 14px; border: 1.5px solid #e0e0e0;
+      border-radius: 10px; font-size: .95rem; font-family: inherit;
+      outline: none; transition: border-color .2s, box-shadow .2s; background: #fafafa;
+    }
+    .form-group input:focus { border-color: #e05c2a; box-shadow: 0 0 0 3px rgba(224,92,42,.1); background: #fff; }
+    .btn-submit {
+      width: 100%; padding: 13px; background: #e05c2a; color: #fff; border: none;
+      border-radius: 10px; font-size: 1rem; font-weight: 700; font-family: inherit;
+      cursor: pointer; margin-top: 6px; transition: background .2s, transform .1s;
+    }
+    .btn-submit:hover { background: #c94e20; }
+    .btn-submit:active { transform: scale(.98); }
+    .btn-submit:disabled { background: #ccc; cursor: not-allowed; }
+    .error-msg {
+      background: #fff0ec; border: 1px solid #f5b8a0; border-radius: 8px;
+      color: #c0392b; font-size: .85rem; padding: 10px 14px; margin-top: 14px; display: none;
+    }
+    .register-link { text-align: center; margin-top: 22px; font-size: .87rem; color: #888; }
+    .register-link a { color: #e05c2a; font-weight: 600; text-decoration: none; }
+    @media (max-width: 640px) {
+      .page-wrap { flex-direction: column; width: 95vw; }
+      .left-panel { padding: 28px; }
+      .right-panel { width: 100%; padding: 32px 28px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+  <div class="left-panel">
+    <div class="big-icon">🛒</div>
+    <h1>校园二手</h1>
+    <p>好物传递，省钱省心<br>同学之间的交易更放心</p>
+  </div>
+  <div class="right-panel">
+    <h2>欢迎回来</h2>
+    <p class="sub">登录你的校园二手账号</p>
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" id="username" placeholder="请输入用户名" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <button class="btn-submit" id="login-btn" onclick="doLogin()">登 录</button>
+    <div class="error-msg" id="error-msg"></div>
+    <div class="register-link">还没有账号？<a href="/pages/register.html">立即注册</a></div>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+  if (isLoggedIn()) location.href = '/pages/home.html';
+
+  async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const btn      = document.getElementById('login-btn');
+    const errEl    = document.getElementById('error-msg');
+    errEl.style.display = 'none';
+    if (!username || !password) { showError('请填写用户名和密码'); return; }
+    btn.disabled = true; btn.textContent = '登录中…';
+    try {
+      const data = await apiJson('/api/users/login', 'POST', { username, password });
+      setToken(data.token, data.user_id, data.username, data.avatar_url);
+      const redirect = new URLSearchParams(location.search).get('from') || '/pages/home.html';
+      location.href = redirect;
+    } catch (e) {
+      showError(e.message);
+      btn.disabled = false; btn.textContent = '登 录';
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg; el.style.display = 'block';
+  }
+</script>
+</body>
+</html>

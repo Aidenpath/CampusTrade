@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>编辑商品 - 校园二手</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>编辑商品</h1>
+      <div class="sub">M1-04 · 仅本人、仅在售商品可改</div>
+
+      <div class="row">
+        <div class="field">
+          <label>商品标题 <span class="req">*</span></label>
+          <input type="text" id="title" maxlength="100">
+        </div>
+        <div class="field">
+          <label>价格(元) <span class="req">*</span></label>
+          <input type="number" id="price" min="0" step="0.01">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>新旧程度</label>
+          <select id="condition"></select>
+        </div>
+        <div class="field">
+          <label>校区</label>
+          <select id="campus"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>商品分类（可重新选择最末级）</label>
+        <div id="catTree"></div>
+      </div>
+
+      <div class="field">
+        <label>商品描述</label>
+        <textarea id="description"></textarea>
+      </div>
+
+      <div class="field">
+        <label>更换图片（可选）</label>
+        <div id="uploader"></div>
+        <div class="up-tip">不选择则保留原图；一旦上传新图片，将<b>整体替换</b>原有图片。</div>
+      </div>
+
+      <button class="btn" id="saveBtn" onclick="saveGoods()">保存修改</button>
+      <a class="btn ghost" id="backLink">返回详情</a>
+    </div>
+  </div>
+
+  <script src="/static/js/utils.js"></script>
+  <script src="/static/js/components/CategoryTree.js"></script>
+  <script src="/static/js/components/ImageUploader.js"></script>
+  <script>
+    let catTree, uploader, goodsId;
+    function getQuery(n) { return new URLSearchParams(location.search).get(n); }
+
+    (async function init() {
+      renderNav('');
+      if (!requireLogin()) return;
+      goodsId = getQuery('id');
+      if (!goodsId) { toast('缺少商品 ID', 'error'); return; }
+      document.getElementById('backLink').href = '/pages/detail.html?id=' + goodsId;
+
+      // 元数据
+      const meta = await apiGet('/api/meta');
+      const cond = document.getElementById('condition');
+      const camp = document.getElementById('campus');
+      meta.conditions.forEach(c => cond.add(new Option(c, c)));
+      meta.campuses.forEach(c => camp.add(new Option(c, c)));
+
+      // 分类树
+      catTree = new CategoryTree(document.getElementById('catTree'));
+      await catTree.load();
+
+      // 图片上传
+      uploader = new ImageUploader(document.getElementById('uploader'), { max: 9 });
+      uploader.render();
+
+      // 回显当前数据
+      try {
+        const g = await apiGet('/api/goods/' + goodsId);
+        if (g.seller_id !== currentUserId()) { toast('只能编辑自己的商品', 'error'); }
+        if (g.status !== 0) { toast('只有在售商品可以编辑', 'error'); }
+        document.getElementById('title').value = g.title;
+        document.getElementById('price').value = g.price;
+        document.getElementById('condition').value = g.condition;
+        document.getElementById('campus').value = g.campus;
+        document.getElementById('description').value = g.description || '';
+        catTree.setSelected(g.category_id);
+      } catch (e) { toast(e.message, 'error'); }
+    })();
+
+    async function saveGoods() {
+      const title = document.getElementById('title').value.trim();
+      const price = document.getElementById('price').value;
+      if (!title) return toast('标题不能为空', 'error');
+      if (price === '' || Number(price) < 0) return toast('价格不正确', 'error');
+
+      const fd = new FormData();
+      fd.append('title', title);
+      fd.append('price', price);
+      fd.append('condition', document.getElementById('condition').value);
+      fd.append('campus', document.getElementById('campus').value);
+      fd.append('description', document.getElementById('description').value);
+      const cid = catTree.getSelected();
+      if (cid) fd.append('category_id', cid);
+      // 仅当用户选了新图才追加（否则后端保留原图）
+      uploader.getFiles().forEach(f => fd.append('images', f));
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true; btn.textContent = '保存中...';
+      try {
+        await apiSend('/api/goods/' + goodsId, 'PUT', fd);
+        toast('修改成功', 'success');
+        setTimeout(() => { location.href = '/pages/detail.html?id=' + goodsId; }, 700);
+      } catch (e) {
+        toast(e.message, 'error');
+        btn.disabled = false; btn.textContent = '保存修改';
+      }
+    }
+  </script>
+</body>
+</html>
