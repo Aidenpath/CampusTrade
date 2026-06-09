@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>校园二手 — 商城首页</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body { background: #f5f7fb; }
+
+    /* ── 搜索栏 ── */
+    .search-bar {
+      background: #fff;
+      border-bottom: 1px solid #e3e8f0;
+      padding: 16px 0;
+    }
+    .search-inner {
+      max-width: 1080px; margin: 0 auto; padding: 0 20px;
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    }
+    .search-input-wrap {
+      flex: 1; min-width: 200px;
+      display: flex; border: 1.5px solid #e3e8f0; border-radius: 10px;
+      overflow: hidden; background: #fafafa;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search-input-wrap:focus-within {
+      border-color: #e05c2a; box-shadow: 0 0 0 3px rgba(224,92,42,.1);
+    }
+    .search-input-wrap input {
+      flex: 1; border: none; padding: 10px 14px; font-size: .95rem;
+      background: transparent; outline: none;
+    }
+    .search-btn {
+      background: #e05c2a; color: #fff; border: none;
+      padding: 10px 20px; font-size: .9rem; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: background .2s;
+    }
+    .search-btn:hover { background: #c94e20; }
+
+    /* ── 筛选栏 ── */
+    .filter-bar {
+      max-width: 1080px; margin: 16px auto 0; padding: 0 20px;
+      display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    }
+    .filter-group { display: flex; align-items: center; gap: 6px; }
+    .filter-group label { font-size: .82rem; color: #888; white-space: nowrap; }
+    .filter-group select {
+      padding: 7px 12px; border: 1.5px solid #e3e8f0; border-radius: 8px;
+      font-size: .85rem; background: #fff; outline: none; cursor: pointer;
+      transition: border-color .2s;
+    }
+    .filter-group select:focus { border-color: #e05c2a; }
+    .filter-group input[type=number] {
+      width: 90px; padding: 7px 10px; border: 1.5px solid #e3e8f0;
+      border-radius: 8px; font-size: .85rem; outline: none;
+      transition: border-color .2s;
+    }
+    .filter-group input[type=number]:focus { border-color: #e05c2a; }
+    .sort-tabs { display: flex; gap: 4px; margin-left: auto; }
+    .sort-tab {
+      padding: 7px 14px; border-radius: 8px; font-size: .83rem; font-weight: 600;
+      border: 1.5px solid #e3e8f0; background: #fff; color: #888; cursor: pointer;
+      font-family: inherit; transition: all .2s;
+    }
+    .sort-tab.active { border-color: #e05c2a; color: #e05c2a; background: #fff5f2; }
+
+    /* ── 商品网格 ── */
+    .main-content { max-width: 1080px; margin: 20px auto; padding: 0 20px 60px; }
+    .result-info { font-size: .85rem; color: #aaa; margin-bottom: 14px; }
+    .goods-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 18px;
+    }
+    .goods-card {
+      background: #fff; border-radius: 14px; overflow: hidden;
+      border: 1px solid #eef0f4;
+      box-shadow: 0 2px 8px rgba(0,0,0,.05);
+      cursor: pointer; transition: transform .2s, box-shadow .2s;
+    }
+    .goods-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+    .goods-card-img {
+      width: 100%; aspect-ratio: 1; object-fit: cover;
+      background: #f0f2f7; display: block;
+    }
+    .goods-card-body { padding: 12px 14px; }
+    .goods-card-title {
+      font-size: .9rem; font-weight: 600; line-height: 1.4;
+      overflow: hidden; display: -webkit-box;
+      -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      margin-bottom: 8px; color: #1f2533;
+    }
+    .goods-card-price { color: #e05c2a; font-weight: 800; font-size: 1.1rem; }
+    .goods-card-meta { font-size: .75rem; color: #aaa; margin-top: 5px; }
+    .goods-card-heat { font-size: .75rem; color: #f5a623; margin-top: 3px; }
+    .condition-badge {
+      display: inline-block; font-size: .7rem; padding: 2px 7px;
+      border-radius: 5px; font-weight: 600; margin-top: 5px;
+      background: #eef2fb; color: #2f6fed;
+    }
+
+    /* ── 空态 / 加载 ── */
+    .state-box { text-align: center; padding: 64px 20px; }
+    .state-box .icon { font-size: 3.5rem; margin-bottom: 14px; }
+    .state-box p { color: #bbb; font-size: .95rem; }
+
+    /* ── 分页 ── */
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 32px; }
+    .page-btn {
+      width: 36px; height: 36px; border-radius: 8px; border: 1.5px solid #e3e8f0;
+      background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: all .2s; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .page-btn:hover { border-color: #e05c2a; color: #e05c2a; }
+    .page-btn.active { background: #e05c2a; color: #fff; border-color: #e05c2a; }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+<div id="navbar-root"></div>
+
+<!-- 搜索栏 -->
+<div class="search-bar">
+  <div class="search-inner">
+    <div class="search-input-wrap">
+      <input type="text" id="kw" placeholder="搜索商品名称…" maxlength="50"
+             onkeydown="if(event.key==='Enter') doSearch()">
+      <button class="search-btn" onclick="doSearch()">🔍 搜索</button>
+    </div>
+  </div>
+  <!-- 筛选栏 -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>校区</label>
+      <select id="f-campus" onchange="doSearch()">
+        <option value="">全部校区</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>成色</label>
+      <select id="f-condition" onchange="doSearch()">
+        <option value="">全部成色</option>
+        <option value="全新">全新</option>
+        <option value="几乎全新">几乎全新</option>
+        <option value="有使用痕迹">有使用痕迹</option>
+        <option value="老旧">老旧</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>价格</label>
+      <input type="number" id="f-min" placeholder="最低" min="0" onchange="doSearch()">
+      <span style="color:#ccc">—</span>
+      <input type="number" id="f-max" placeholder="最高" min="0" onchange="doSearch()">
+    </div>
+    <div class="sort-tabs">
+      <button class="sort-tab" id="sort-time"  onclick="setSort('created_at')">最新</button>
+      <button class="sort-tab" id="sort-price" onclick="setSort('price')">价格</button>
+      <button class="sort-tab" id="sort-heat"  onclick="setSort('heat')">热度</button>
+    </div>
+  </div>
+</div>
+
+<!-- 商品列表 -->
+<div class="main-content">
+  <div class="result-info" id="result-info"></div>
+  <div id="goods-grid" class="goods-grid"></div>
+  <div id="pagination" class="pagination"></div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+// ── 状态 ─────────────────────────────────────────────────────────────────────
+let currentPage = 1;
+let currentSort = 'created_at';
+let currentOrder = 'desc';
+let priceOrderAsc = true;
+
+// ── 导航栏 ───────────────────────────────────────────────────────────────────
+(function buildNav() {
+  const uname  = currentUsername();
+  const avatar = currentAvatar();
+  const root   = document.getElementById('navbar-root');
+  const right  = uname
+    ? `<a href="/pages/profile.html" style="display:flex;align-items:center;gap:6px">
+         <img src="${esc(avatar)}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:1.5px solid #ddd">
+         <span class="nav-user">${esc(uname)}</span>
+       </a>
+       <a href="javascript:void(0)" onclick="logout()">退出</a>`
+    : `<a href="/pages/login.html">登录</a>
+       <a href="/pages/register.html" class="btn sm">注册</a>`;
+  root.innerHTML = `
+    <div class="nav">
+      <div class="nav-inner">
+        <a href="/pages/home.html" class="logo">🛒 校园二手</a>
+        <div class="nav-links">
+          <a href="/pages/home.html" class="on">商城首页</a>
+          <a href="/pages/publish.html">发布商品</a>
+          <a href="/pages/mine.html">我的发布</a>
+          <a href="/pages/orders.html">我的订单</a>
+          <a href="/pages/profile.html">个人中心</a>
+          ${right}
+        </div>
+      </div>
+    </div>`;
+})();
+
+// ── 初始化 ───────────────────────────────────────────────────────────────────
+(async function init() {
+  // 从 URL 参数恢复搜索关键词
+  const params = new URLSearchParams(location.search);
+  if (params.get('kw')) document.getElementById('kw').value = params.get('kw');
+
+  // 加载校区选项
+  try {
+    const opts = await apiGet('/api/goods/filter-options');
+    const sel  = document.getElementById('f-campus');
+    (opts.campuses || []).forEach(c => {
+      const o = document.createElement('option');
+      o.value = c; o.textContent = c;
+      sel.appendChild(o);
+    });
+  } catch(e) {}
+
+  setSort('created_at', false);  // 默认最新排序，不重复 search
+  doSearch();
+})();
+
+// ── 排序 ─────────────────────────────────────────────────────────────────────
+function setSort(field, andSearch = true) {
+  if (currentSort === field && field === 'price') {
+    // 价格可以切换升降
+    currentOrder = (currentOrder === 'desc') ? 'asc' : 'desc';
+  } else {
+    currentSort  = field;
+    currentOrder = field === 'price' ? 'asc' : 'desc';
+  }
+  // 更新按钮样式
+  ['sort-time','sort-price','sort-heat'].forEach(id =>
+    document.getElementById(id).classList.remove('active'));
+  const map = { created_at: 'sort-time', price: 'sort-price', heat: 'sort-heat' };
+  const btn = document.getElementById(map[field]);
+  if (btn) {
+    btn.classList.add('active');
+    if (field === 'price') btn.textContent = currentOrder === 'asc' ? '价格 ↑' : '价格 ↓';
+  }
+  if (andSearch) { currentPage = 1; doSearch(); }
+}
+
+// ── 主搜索 ───────────────────────────────────────────────────────────────────
+async function doSearch(page) {
+  if (page) currentPage = page;
+  const kw        = document.getElementById('kw').value.trim();
+  const campus    = document.getElementById('f-campus').value;
+  const condition = document.getElementById('f-condition').value;
+  const minPrice  = document.getElementById('f-min').value;
+  const maxPrice  = document.getElementById('f-max').value;
+
+  const q = new URLSearchParams({ page: currentPage, limit: 20, sortBy: currentSort, order: currentOrder });
+  if (kw)        q.set('keyword',  kw);
+  if (campus)    q.set('campus',   campus);
+  if (condition) q.set('condition', condition);
+  if (minPrice)  q.set('minPrice', minPrice);
+  if (maxPrice)  q.set('maxPrice', maxPrice);
+
+  const grid = document.getElementById('goods-grid');
+  grid.innerHTML = loadingHTML();
+  document.getElementById('result-info').textContent = '';
+  document.getElementById('pagination').innerHTML = '';
+
+  try {
+    const res = await apiGet('/api/goods/search?' + q.toString());
+    if (!res.success || !res.data) { grid.innerHTML = emptyHTML(); return; }
+    const { list, total, totalPages } = res.data;
+
+    document.getElementById('result-info').textContent =
+      kw ? `"${kw}" 共找到 ${total} 件商品` : `共 ${total} 件在售商品`;
+
+    if (!list.length) { grid.innerHTML = emptyHTML(kw); return; }
+
+    grid.innerHTML = list.map(g => `
+      <div class="goods-card" onclick="goDetail(${g.id})">
+        <img class="goods-card-img"
+             src="${esc(g.cover_url || '/uploads/placeholder.png')}"
+             alt="${esc(g.title)}"
+             onerror="this.src='/uploads/placeholder.png'">
+        <div class="goods-card-body">
+          <div class="goods-card-title">${esc(g.title)}</div>
+          <div class="goods-card-price">¥${parseFloat(g.price).toFixed(2)}</div>
+          <div class="goods-card-meta">📍 ${esc(g.campus)} · ${esc(g.seller_name || '')}</div>
+          <div class="goods-card-heat">🔥 ${g.heat} 次浏览</div>
+          <span class="condition-badge">${esc(g.condition)}</span>
+        </div>
+      </div>
+    `).join('');
+
+    renderPagination(currentPage, totalPages);
+  } catch(e) {
+    grid.innerHTML = `<div class="state-box"><div class="icon">⚠️</div><p>加载失败：${esc(e.message)}</p></div>`;
+  }
+}
+
+function goDetail(id) {
+  location.href = '/pages/detail.html?id=' + id;
+}
+
+// ── 分页 ─────────────────────────────────────────────────────────────────────
+function renderPagination(cur, total) {
+  if (total <= 1) return;
+  const wrap = document.getElementById('pagination');
+  const pages = [];
+  // 上一页
+  pages.push(`<button class="page-btn" ${cur===1?'disabled':''} onclick="doSearch(${cur-1})">‹</button>`);
+  // 页码
+  for (let i = 1; i <= total; i++) {
+    if (total > 7 && Math.abs(i - cur) > 2 && i !== 1 && i !== total) {
+      if (i === cur - 3 || i === cur + 3) pages.push(`<span style="color:#ccc;align-self:center">…</span>`);
+      continue;
+    }
+    pages.push(`<button class="page-btn ${i===cur?'active':''}" onclick="doSearch(${i})">${i}</button>`);
+  }
+  // 下一页
+  pages.push(`<button class="page-btn" ${cur===total?'disabled':''} onclick="doSearch(${cur+1})">›</button>`);
+  wrap.innerHTML = pages.join('');
+}
+
+// ── 工具 ─────────────────────────────────────────────────────────────────────
+function loadingHTML() {
+  return `<div class="state-box"><div class="icon">⏳</div><p>加载中…</p></div>`;
+}
+function emptyHTML(kw) {
+  return kw
+    ? `<div class="state-box"><div class="icon">🔍</div><p>没有找到与"${esc(kw)}"相关的商品</p></div>`
+    : `<div class="state-box"><div class="icon">📦</div><p>暂时还没有在售商品</p></div>`;
+}
+</script>
+</body>
+</html>

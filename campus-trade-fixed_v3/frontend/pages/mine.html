@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的发布 - 校园二手</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>我的发布</h1>
+      <div class="sub">查看/编辑/下架自己发布的商品（已下架的不显示）</div>
+      <div class="goods-grid" id="grid"><div style="color:#8a94a6">加载中...</div></div>
+    </div>
+  </div>
+
+  <script src="/static/js/utils.js"></script>
+  <script>
+    (async function init() {
+      renderNav('mine');
+      if (!requireLogin()) return;
+      try {
+        const data = await apiGet('/api/my/goods');
+        renderGrid(data.goods || []);
+      } catch (e) {
+        document.getElementById('grid').innerHTML =
+          '<div style="color:#e5484d">' + esc(e.message) + '</div>';
+      }
+    })();
+
+    function renderGrid(list) {
+      const grid = document.getElementById('grid');
+      if (!list.length) {
+        grid.innerHTML = '<div style="color:#8a94a6">还没有发布商品，<a href="/pages/publish.html">去发布</a></div>';
+        return;
+      }
+      grid.innerHTML = '';
+      list.forEach(g => {
+        const card = document.createElement('div');
+        card.className = 'goods-card';
+        const editable = g.status === 0;
+        card.innerHTML = `
+          <a href="/pages/detail.html?id=${g.id}">
+            <img class="cover" src="${esc(g.cover || '/uploads/placeholder.png')}">
+          </a>
+          <div class="body">
+            <div class="t">${esc(g.title)}</div>
+            <div class="p">¥ ${g.price.toFixed(2)}
+              <span class="status-pill status-${g.status}" style="float:right">${statusText(g.status)}</span>
+            </div>
+            <div class="meta-line">🔥 ${g.heat}</div>
+            <div class="ops">
+              ${editable ? `<a class="btn sm ghost" href="/pages/edit.html?id=${g.id}">编辑</a>
+              <button class="btn sm danger" onclick="offlineGoods(${g.id})">下架</button>` : ''}
+            </div>
+          </div>`;
+        grid.appendChild(card);
+      });
+    }
+    function statusText(s) { return {0:'在售',1:'已售',2:'下架',3:'锁定'}[s] || ''; }
+
+    async function offlineGoods(id) {
+      if (!confirm('确定下架该商品？')) return;
+      try {
+        await apiSend('/api/goods/' + id, 'DELETE', null);
+        toast('已下架', 'success');
+        const data = await apiGet('/api/my/goods');
+        renderGrid(data.goods || []);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+  </script>
+</body>
+</html>

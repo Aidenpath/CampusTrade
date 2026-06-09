@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册 — 校园二手交易平台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; font-family: 'Noto Sans SC', sans-serif; background: #faf8f5; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { width: 460px; background: #fff; border-radius: 20px; box-shadow: 0 12px 48px rgba(0,0,0,.1); padding: 48px 44px; }
+    .card-header { text-align: center; margin-bottom: 32px; }
+    .card-header .logo { font-size: 2.5rem; }
+    .card-header h2 { font-size: 1.6rem; font-weight: 800; color: #1a1a1a; margin-top: 8px; margin-bottom: 4px; }
+    .card-header p { font-size: .87rem; color: #999; }
+    .form-row { display: flex; gap: 14px; }
+    .form-row .form-group { flex: 1; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: .82rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 11px 14px; border: 1.5px solid #e0e0e0; border-radius: 10px;
+      font-size: .93rem; font-family: inherit; outline: none; background: #fafafa; transition: border-color .2s, box-shadow .2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: #e05c2a; box-shadow: 0 0 0 3px rgba(224,92,42,.1); background: #fff; }
+    .hint { font-size: .78rem; color: #bbb; margin-top: 4px; }
+    .hint.error { color: #c0392b; }
+    .btn-submit {
+      width: 100%; padding: 13px; background: #e05c2a; color: #fff; border: none;
+      border-radius: 10px; font-size: 1rem; font-weight: 700; font-family: inherit;
+      cursor: pointer; margin-top: 8px; transition: background .2s;
+    }
+    .btn-submit:hover { background: #c94e20; }
+    .btn-submit:disabled { background: #ccc; cursor: not-allowed; }
+    .error-msg { background: #fff0ec; border: 1px solid #f5b8a0; border-radius: 8px; color: #c0392b; font-size: .85rem; padding: 10px 14px; margin-top: 14px; display: none; }
+    .login-link { text-align: center; margin-top: 22px; font-size: .87rem; color: #888; }
+    .login-link a { color: #e05c2a; font-weight: 600; text-decoration: none; }
+    .strength-bar { height: 4px; border-radius: 2px; margin-top: 6px; background: #eee; overflow: hidden; }
+    .strength-bar-fill { height: 100%; width: 0; border-radius: 2px; transition: width .3s, background .3s; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div class="logo">🛒</div>
+    <h2>创建账号</h2>
+    <p>加入校园二手交易平台</p>
+  </div>
+
+  <div class="form-group">
+    <label>用户名 <span style="color:#e05c2a">*</span></label>
+    <input type="text" id="username" placeholder="2~20个字符" maxlength="20" oninput="checkUsername()">
+    <div class="hint" id="hint-username">用户名注册后不可更改</div>
+  </div>
+
+  <div class="form-group">
+    <label>密码 <span style="color:#e05c2a">*</span></label>
+    <input type="password" id="password" placeholder="至少6位" oninput="checkPassword()">
+    <div class="strength-bar"><div class="strength-bar-fill" id="strength-fill"></div></div>
+    <div class="hint" id="hint-password">建议包含字母和数字</div>
+  </div>
+
+  <div class="form-group">
+    <label>确认密码 <span style="color:#e05c2a">*</span></label>
+    <input type="password" id="confirm" placeholder="再输入一次密码" oninput="checkConfirm()">
+    <div class="hint" id="hint-confirm"></div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>手机号 <span style="color:#e05c2a">*</span></label>
+      <input type="tel" id="phone" placeholder="11位手机号" maxlength="11" oninput="checkPhone()">
+      <div class="hint" id="hint-phone"></div>
+    </div>
+    <div class="form-group">
+      <label>所在校区 <span style="color:#e05c2a">*</span></label>
+      <select id="campus">
+        <option value="">请选择</option>
+        <option value="本部">本部</option>
+        <option value="北区">北区</option>
+        <option value="南校区">南校区</option>
+        <option value="东校区">东校区</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn-submit" id="reg-btn" onclick="doRegister()">注 册</button>
+  <div class="error-msg" id="error-msg"></div>
+  <div class="login-link">已有账号？<a href="/pages/login.html">立即登录</a></div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+  function checkUsername() {
+    const v = document.getElementById('username').value.trim();
+    const hint = document.getElementById('hint-username');
+    if (v.length < 2) { hint.textContent = '至少2个字符'; hint.className = 'hint error'; }
+    else { hint.textContent = '✓ 可用'; hint.className = 'hint'; hint.style.color = '#27ae60'; }
+  }
+  function checkPassword() {
+    const v = document.getElementById('password').value;
+    const fill = document.getElementById('strength-fill');
+    const hint = document.getElementById('hint-password');
+    let s = 0;
+    if (v.length >= 6) s++;
+    if (v.length >= 10) s++;
+    if (/[A-Za-z]/.test(v) && /\d/.test(v)) s++;
+    fill.style.width = (s * 33.3) + '%';
+    fill.style.background = ['#e05c2a','#f0ad4e','#27ae60'][s-1] || '#eee';
+    if (v.length < 6) { hint.textContent = '至少6位'; hint.className = 'hint error'; }
+    else { hint.textContent = '密码强度：' + (['弱','中等','强'][s-1] || '弱'); hint.className = 'hint'; hint.style.color = '#999'; }
+  }
+  function checkConfirm() {
+    const p = document.getElementById('password').value;
+    const c = document.getElementById('confirm').value;
+    const hint = document.getElementById('hint-confirm');
+    if (!c) { hint.textContent = ''; return; }
+    if (p !== c) { hint.textContent = '两次密码不一致'; hint.className = 'hint error'; }
+    else { hint.textContent = '✓ 密码一致'; hint.className = 'hint'; hint.style.color = '#27ae60'; }
+  }
+  function checkPhone() {
+    const v = document.getElementById('phone').value;
+    const hint = document.getElementById('hint-phone');
+    if (!/^\d{11}$/.test(v)) { hint.textContent = '请输入11位手机号'; hint.className = 'hint error'; }
+    else { hint.textContent = '✓'; hint.className = 'hint'; hint.style.color = '#27ae60'; }
+  }
+  async function doRegister() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const confirm  = document.getElementById('confirm').value;
+    const phone    = document.getElementById('phone').value;
+    const campus   = document.getElementById('campus').value;
+    const btn      = document.getElementById('reg-btn');
+    document.getElementById('error-msg').style.display = 'none';
+    if (!username || username.length < 2) return showError('用户名至少2个字符');
+    if (password.length < 6)             return showError('密码至少6位');
+    if (password !== confirm)            return showError('两次密码不一致');
+    if (!/^\d{11}$/.test(phone))         return showError('请输入正确的11位手机号');
+    if (!campus)                         return showError('请选择所在校区');
+    btn.disabled = true; btn.textContent = '注册中…';
+    try {
+      const data = await apiJson('/api/users/register', 'POST', { username, password, phone, campus });
+      setToken(data.token, data.user_id, data.username, data.avatar_url);
+      location.href = '/pages/home.html';
+    } catch (e) {
+      showError(e.message);
+      btn.disabled = false; btn.textContent = '注 册';
+    }
+  }
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg; el.style.display = 'block';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发布商品 - 校园二手</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>发布商品</h1>
+      <div class="sub">M1-02 · 填写信息并上传 1~9 张图片</div>
+
+      <div class="row">
+        <div class="field">
+          <label>商品标题 <span class="req">*</span></label>
+          <input type="text" id="title" placeholder="如：九成新 iPhone 13" maxlength="100">
+        </div>
+        <div class="field">
+          <label>价格(元) <span class="req">*</span></label>
+          <input type="number" id="price" min="0" step="0.01" placeholder="0.00">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>新旧程度 <span class="req">*</span></label>
+          <select id="condition"></select>
+        </div>
+        <div class="field">
+          <label>校区 <span class="req">*</span></label>
+          <select id="campus"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>商品分类 <span class="req">*</span>（选择最末级分类）</label>
+        <div id="catTree"></div>
+      </div>
+
+      <div class="field">
+        <label>商品描述</label>
+        <textarea id="description" placeholder="补充成色、配件、交易方式等"></textarea>
+      </div>
+
+      <div class="field">
+        <label>商品图片 <span class="req">*</span></label>
+        <div id="uploader"></div>
+      </div>
+
+      <button class="btn" id="submitBtn" onclick="submitGoods()">发布商品</button>
+    </div>
+  </div>
+
+  <script src="/static/js/utils.js"></script>
+  <script src="/static/js/components/CategoryTree.js"></script>
+  <script src="/static/js/components/ImageUploader.js"></script>
+  <script>
+    let catTree, uploader;
+    (async function init() {
+      renderNav('publish');
+      if (!requireLogin()) return;
+
+      // 元数据
+      try {
+        const meta = await apiGet('/api/meta');
+        const cond = document.getElementById('condition');
+        const camp = document.getElementById('campus');
+        meta.conditions.forEach(c => cond.add(new Option(c, c)));
+        meta.campuses.forEach(c => camp.add(new Option(c, c)));
+      } catch (e) { toast('元数据加载失败：' + e.message, 'error'); }
+
+      // 分类树
+      catTree = new CategoryTree(document.getElementById('catTree'));
+      await catTree.load();
+
+      // 图片上传
+      uploader = new ImageUploader(document.getElementById('uploader'), { max: 9 });
+      uploader.render();
+    })();
+
+    async function submitGoods() {
+      const title = document.getElementById('title').value.trim();
+      const price = document.getElementById('price').value;
+      const condition = document.getElementById('condition').value;
+      const campus = document.getElementById('campus').value;
+      const description = document.getElementById('description').value;
+      const categoryId = catTree.getSelected();
+      const files = uploader.getFiles();
+
+      // 前端校验
+      if (!title) return toast('请填写标题', 'error');
+      if (price === '' || Number(price) < 0) return toast('请填写正确的价格', 'error');
+      if (!categoryId) return toast('请选择最末级分类', 'error');
+      if (files.length < 1) return toast('请至少上传 1 张图片', 'error');
+
+      const fd = new FormData();
+      fd.append('title', title);
+      fd.append('price', price);
+      fd.append('condition', condition);
+      fd.append('campus', campus);
+      fd.append('category_id', categoryId);
+      fd.append('description', description);
+      files.forEach(f => fd.append('images', f));
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = '发布中...';
+      try {
+        const data = await apiSend('/api/goods', 'POST', fd);
+        toast('发布成功', 'success');
+        setTimeout(() => { location.href = '/pages/detail.html?id=' + data.goods_id; }, 700);
+      } catch (e) {
+        toast(e.message, 'error');
+        btn.disabled = false; btn.textContent = '发布商品';
+      }
+    }
+  </script>
+</body>
+</html>
